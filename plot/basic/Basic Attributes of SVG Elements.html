@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Basic Attributes of SVG Elements</title>
+  <style>
+    body {
+      font-family: 'Times New Roman', Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background-color: #f0f2f5;
+      color: #333;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    #control-panel {
+      width: 100%;
+      background-color: #ffffff;
+      box-shadow: 2px 0 8px rgba(0, 0, 0, 0.1);
+      height: auto;
+      max-height: 60vh;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+
+    #svg-canvas-container {
+      flex-grow: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #e0e2e5;
+      position: relative;
+      width: 100%;
+      height: 40vh;
+      min-height: 200px;
+    }
+
+    @media (min-width: 768px) {
+      body {
+        flex-direction: row;
+        overflow-y: hidden;
+      }
+
+      #control-panel {
+        flex: 1;
+        max-width: 400px;
+        height: 100vh;
+        min-height: 100vh;
+      }
+
+      #svg-canvas-container {
+        flex: 2;
+        height: 100vh;
+      }
+    }
+
+    #svg-canvas {
+      border: 1px dashed #ccc;
+      background-color: #ffffff;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.08);
+      width: 80%;
+      height: 80%;
+      max-width: 900px;
+      max-height: 600px;
+      display: block;
+    }
+
+    h2, h3 {
+      color: #2c3e50;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+      margin-top: 0;
+    }
+
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .element-selection button {
+      display: block;
+      width: 100%;
+      padding: 10px 15px;
+      margin-bottom: 8px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: background-color 0.2s ease-in-out;
+    }
+
+    .element-selection button:hover {
+      background-color: #0056b3;
+    }
+
+    .element-selection button.active {
+      background-color: #28a745;
+    }
+
+    .attribute-group {
+      margin-bottom: 15px;
+      padding: 10px;
+      border: 1px solid #e0e0e0;
+      border-radius: 5px;
+      background-color: #f9f9f9;
+    }
+
+    .attribute-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+      color: #555;
+    }
+
+    .attribute-group input[type="number"], .attribute-group input[type="text"], .attribute-group input[type="color"], .attribute-group select, .attribute-group textarea {
+      width: calc(100% - 20px);
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+
+    .attribute-group input[type="color"] {
+      height: 38px;
+      padding: 0;
+      border: none;
+      cursor: pointer;
+    }
+
+    .attribute-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    #current-element-info {
+      font-style: italic;
+      color: #777;
+      margin-bottom: 15px;
+    }
+
+    .attribute-controls {
+      display: none;
+    }
+
+    .draggable {
+      cursor: grab;
+    }
+
+    .draggable:active {
+      cursor: grabbing;
+    }
+
+    .action-button {
+      background-color: #6c757d;
+      color: white;
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+      margin-right: 10px;
+      transition: background-color 0.2s ease-in-out;
+      display: inline-block;
+    }
+
+    .action-button:hover {
+      background-color: #5a6268;
+    }
+
+    .delete-btn {
+      background-color: #dc3545;
+    }
+
+    .delete-btn:hover {
+      background-color: #c82333;
+    }
+
+    .view-source-btn {
+      background-color: #17a2b8;
+    }
+
+    .view-source-btn:hover {
+      background-color: #138496;
+    }
+
+    .active-element {
+      outline: 2px dashed #007bff;
+      outline-offset: 3px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #555;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      margin-right: 8px;
+      transform: scale(1.2);
+    }
+
+    /* Source code modal styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      overflow: auto;
+    }
+
+    .modal-content {
+      background-color: #ffffff;
+      margin: 5% auto;
+      padding: 20px;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 800px;
+      max-height: 80vh;
+      overflow: auto;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 10px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      color: #2c3e50;
+      border: none;
+    }
+
+    .close {
+      color: #aaa;
+      font-size: 28px;
+      font-weight: bold;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close:hover, .close:focus {
+      color: #000;
+    }
+
+    .source-code-container {
+      position: relative;
+    }
+
+    .source-code {
+      background-color: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 4px;
+      padding: 15px;
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      max-height: 400px;
+      overflow-y: auto;
+      margin-bottom: 15px;
+    }
+
+    .copy-button {
+      background-color: #28a745;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.2s ease-in-out;
+    }
+
+    .copy-button:hover {
+      background-color: #218838;
+    }
+
+    .copy-button.copied {
+      background-color: #6c757d;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="control-panel">
+    <h2>SVG Element Attributes (Canvas 600×400)</h2>
+
+    <div class="section element-selection">
+      <h3>Select Element Type</h3>
+      <div class="checkbox-group">
+        <input type="checkbox" id="preserve-elements-checkbox">
+        <label for="preserve-elements-checkbox">Preserve existing canvas elements</label>
+      </div>
+      <div id="element-buttons-container"></div>
+    </div>
+
+    <div class="section current-element-details">
+      <h3>Currently Selected Element</h3>
+      <p id="current-element-info">No element selected</p>
+      <button class="action-button delete-btn" id="delete-element-btn" style="display: none;">Delete Current Element</button>
+      <button class="action-button view-source-btn" id="view-source-btn">View Source</button>
+      <button class="action-button" id="clear-canvas-btn">Clear Canvas</button>
+    </div>
+
+    <div id="attrs-container"></div>
+  </div>
+
+  <div id="svg-canvas-container">
+    <svg id="svg-canvas" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+  <!-- Source code modal -->
+  <div id="source-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>SVG Source Code</h3>
+        <button class="close" id="close-modal">&times;</button>
+      </div>
+      <div class="source-code-container">
+        <pre id="source-code" class="source-code"></pre>
+        <button class="copy-button" id="copy-source-btn">Copy Source</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Define SVG element types and their attributes
+    const svgElementConfig = {
+      rect: {
+        name: 'Rect',
+        attrs: {
+          x: { type: 'number', label: 'X coordinate (x)', default: '250' },
+          y: { type: 'number', label: 'Y coordinate (y)', default: '170' },
+          width: { type: 'number', label: 'Width (width)', default: '100', min: '0' },
+          height: { type: 'number', label: 'Height (height)', default: '50', min: '0' },
+          rx: { type: 'number', label: 'Corner X radius (rx)', default: '0', min: '0' },
+          ry: { type: 'number', label: 'Corner Y radius (ry)', default: '0', min: '0' }
+        }
+      },
+      circle: {
+        name: 'Circle',
+        attrs: {
+          cx: { type: 'number', label: 'Center X (cx)', default: '300' },
+          cy: { type: 'number', label: 'Center Y (cy)', default: '200' },
+          r: { type: 'number', label: 'Radius (r)', default: '40', min: '0' }
+        }
+      },
+      ellipse: {
+        name: 'Ellipse',
+        attrs: {
+          cx: { type: 'number', label: 'Center X (cx)', default: '300' },
+          cy: { type: 'number', label: 'Center Y (cy)', default: '200' },
+          rx: { type: 'number', label: 'X radius (rx)', default: '60', min: '0' },
+          ry: { type: 'number', label: 'Y radius (ry)', default: '30', min: '0' }
+        }
+      },
+      line: {
+        name: 'Line',
+        attrs: {
+          x1: { type: 'number', label: 'Start X (x1)', default: '250' },
+          y1: { type: 'number', label: 'Start Y (y1)', default: '150' },
+          x2: { type: 'number', label: 'End X (x2)', default: '350' },
+          y2: { type: 'number', label: 'End Y (y2)', default: '250' }
+        }
+      },
+      polyline: {
+        name: 'Polyline',
+        attrs: {
+          points: {
+            type: 'textarea', label: 'Points (points)',
+            default: '110,120 250,350 500,230',
+            description: 'Format: x1,y1 x2,y2 ...'
+          }
+        }
+      },
+      polygon: {
+        name: 'Polygon',
+        attrs: {
+          points: {
+            type: 'textarea', label: 'Points (points)',
+            default: '110,120 250,350 500,230',
+            description: 'Format: x1,y1 x2,y2 ...'
+          }
+        }
+      },
+      path: {
+        name: 'Path',
+        attrs: {
+          d: { type: 'textarea', label: 'Path data (d)',
+          default: 'M250 10 C 220 220, 240 220, 250 210 S 470 0, 280 50',
+          description: 'Complex path data; refer to the SVG path syntax.', rows: 6 }
+        }
+      },
+      text: {
+        name: 'Text',
+        attrs: {
+          x: { type: 'number', label: 'X coordinate (x)', default: '250' },
+          y: { type: 'number', label: 'Y coordinate (y)', default: '200' },
+          'text-content': { type: 'text', label: 'Text content', default: 'Hello SVG!' },
+          'font-size': { type: 'number', label: 'Font size (font-size)', default: '16', min: '1' },
+          'font-family': { type: 'text', label: 'Font family (font-family)', default: 'Arial, sans-serif' },
+          'text-anchor': {
+            type: 'select',
+            label: 'Text anchor (text-anchor)',
+            default: 'start',
+            options: ['start', 'middle', 'end']
+          }
+        }
+      }
+    };
+
+    // Common attribute definitions
+    const commonAttributes = {
+      id: { type: 'text', label: 'ID:', default: '' },
+      fill: { type: 'color', label: 'Fill color (fill)', default: '#007bff' },
+      stroke: { type: 'color', label: 'Stroke color (stroke)', default: '#000000' },
+      'stroke-width': { type: 'number', label: 'Stroke width (stroke-width)', default: '2', min: '0' },
+      opacity: { type: 'number', label: 'Opacity (opacity)', default: '1', min: '0', max: '1', step: '0.05' },
+      'transform-translate-x': { type: 'number', label: 'Translate X (transform-translate-X)', default: '0' },
+      'transform-translate-y': { type: 'number', label: 'Translate Y (transform-translate-Y)', default: '0' },
+      'transform-rotate': { type: 'number', label: 'Rotate (transform-rotate)', default: '0' }
+    };
+
+    // Initialize variables
+    const svgCanvas = document.getElementById('svg-canvas');
+    const controlPanel = document.getElementById('control-panel');
+    const currentElementInfo = document.getElementById('current-element-info');
+    const deleteElementBtn = document.getElementById('delete-element-btn');
+    const viewSourceBtn = document.getElementById('view-source-btn');
+    const clearCanvasBtn = document.getElementById('clear-canvas-btn');
+    const preserveElementsCheckbox = document.getElementById('preserve-elements-checkbox');
+    const attrsContainer = document.getElementById('attrs-container');
+    const elementButtonsContainer = document.getElementById('element-buttons-container');
+
+    // Modal-related elements
+    const sourceModal = document.getElementById('source-modal');
+    const closeModal = document.getElementById('close-modal');
+    const sourceCode = document.getElementById('source-code');
+    const copySourceBtn = document.getElementById('copy-source-btn');
+
+    let currentSelectedElement = null;
+    let isDragging = false;
+    let dragOffsetX, dragOffsetY;
+
+    // Canvas layout settings
+    const CANVAS_WIDTH = 600;
+    const CANVAS_HEIGHT = 400;
+
+    // Build the default attributes object
+    function buildDefaultAttributes() {
+      const defaultAttrs = { common: {} };
+
+      // Add common attributes
+      for (const [attrName, config] of Object.entries(commonAttributes)) {
+        defaultAttrs.common[attrName] = config.default;
+      }
+
+      // Add attributes for each element type
+      for (const [type, config] of Object.entries(svgElementConfig)) {
+        defaultAttrs[type] = {};
+        for (const [attrName, attrConfig] of Object.entries(config.attrs)) {
+          defaultAttrs[type][attrName] = attrConfig.default;
+        }
+      }
+
+      return defaultAttrs;
+    }
+
+    // Default attributes
+    const defaultAttributes = buildDefaultAttributes();
+
+    // Format the SVG source code
+    function formatSvgSource(svgElement) {
+      const serializer = new XMLSerializer();
+      let svgString = serializer.serializeToString(svgElement);
+
+      // Simple formatting
+      svgString = svgString.replace(/></g, '>\n<');
+
+      // Add indentation
+      const lines = svgString.split('\n');
+      let indentLevel = 0;
+      const formattedLines = lines.map(line => {
+        const trimmedLine = line.trim();
+        if (trimmedLine.startsWith('</')) {
+          indentLevel--;
+        }
+        const indentedLine = '  '.repeat(Math.max(0, indentLevel)) + trimmedLine;
+        if (trimmedLine.startsWith('<') && !trimmedLine.startsWith('</') && !trimmedLine.endsWith('/>')) {
+          indentLevel++;
+        }
+        return indentedLine;
+      });
+
+      return formattedLines.join('\n');
+    }
+
+    // Show the source code
+    function showSourceCode() {
+      const formattedSource = formatSvgSource(svgCanvas);
+      sourceCode.textContent = formattedSource;
+      sourceModal.style.display = 'block';
+    }
+
+    // Copy the source code to the clipboard
+    function copySourceCode() {
+      const sourceText = sourceCode.textContent;
+
+      // Use the modern Clipboard API
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(sourceText).then(() => {
+          showCopySuccess();
+        }).catch(err => {
+          console.error('Copy failed:', err);
+          fallbackCopyTextToClipboard(sourceText);
+        });
+      } else {
+        // Fallback
+        fallbackCopyTextToClipboard(sourceText);
+      }
+    }
+
+    // Fallback copy method
+    function fallbackCopyTextToClipboard(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+
+      // Avoid scrolling to the bottom
+      textArea.style.top = "0";
+      textArea.style.left = "0";
+      textArea.style.position = "fixed";
+
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+          showCopySuccess();
+        } else {
+          console.error('Copy command failed');
+        }
+      } catch (err) {
+        console.error('Error while copying:', err);
+      }
+
+      document.body.removeChild(textArea);
+    }
+
+    // Show the copy success message
+    function showCopySuccess() {
+      const originalText = copySourceBtn.textContent;
+      copySourceBtn.textContent = 'Copied!';
+      copySourceBtn.classList.add('copied');
+
+      setTimeout(() => {
+        copySourceBtn.textContent = originalText;
+        copySourceBtn.classList.remove('copied');
+      }, 2000);
+    }
+
+    // Dynamically generate the element type buttons
+    function generateElementButtons() {
+      for (const [type, config] of Object.entries(svgElementConfig)) {
+        const button = document.createElement('button');
+        button.id = `btn-${type}`;
+        button.textContent = config.name;
+        button.addEventListener('click', function() {
+          document.querySelectorAll('.element-selection button').forEach(btn => btn.classList.remove('active'));
+          this.classList.add('active');
+          createElement(type, !preserveElementsCheckbox.checked);
+        });
+        elementButtonsContainer.appendChild(button);
+      }
+    }
+
+    // Dynamically generate the attribute control areas
+    function generateAttributeControls() {
+      // Create the common attribute control area
+      attrsContainer.innerHTML = '';
+      const commonSection = createAttributeSection('common-attrs', 'Common Attributes', commonAttributes);
+      attrsContainer.appendChild(commonSection);
+
+      // Create an attribute control area for each element type
+      for (const [type, config] of Object.entries(svgElementConfig)) {
+        const section = createAttributeSection(`${type}-attrs`, `${config.name.split(' ')[0]} Attributes`, config.attrs);
+        section.style.display = 'none'; // Hidden by default
+        attrsContainer.appendChild(section);
+      }
+    }
+
+    // Create an attribute area
+    function createAttributeSection(id, title, attrs) {
+      const section = document.createElement('div');
+      section.id = id;
+      section.className = 'attribute-controls';
+
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      section.appendChild(heading);
+
+      for (const [attrName, attrConfig] of Object.entries(attrs)) {
+        const group = createAttributeControl(attrName, attrConfig);
+        section.appendChild(group);
+      }
+
+      return section;
+    }
+
+    // Create a single attribute control
+    function createAttributeControl(attrName, config) {
+      const group = document.createElement('div');
+      group.className = 'attribute-group';
+
+      const label = document.createElement('label');
+      label.setAttribute('for', `${attrName}-attr`);
+      label.textContent = config.label;
+      group.appendChild(label);
+
+      let input;
+
+      switch (config.type) {
+        case 'textarea':
+          input = document.createElement('textarea');
+          if (config.rows) input.rows = config.rows;
+          break;
+        case 'select':
+          input = document.createElement('select');
+          config.options.forEach(optionValue => {
+            const option = document.createElement('option');
+            option.value = optionValue;
+            option.textContent = optionValue;
+            if (optionValue === config.default) option.selected = true;
+            input.appendChild(option);
+          });
+          break;
+        default:
+          input = document.createElement('input');
+          input.type = config.type;
+          if (config.min !== undefined) input.min = config.min;
+          if (config.max !== undefined) input.max = config.max;
+          if (config.step !== undefined) input.step = config.step;
+      }
+
+      input.id = `${attrName}-attr`;
+      input.dataset.attr = attrName;
+      input.value = config.default;
+      group.appendChild(input);
+
+      if (config.description) {
+        group.appendChild(document.createElement('br'));  // Avoid starting at the end of a textarea
+        const description = document.createElement('small');
+        description.textContent = config.description;
+        group.appendChild(description);
+        group.appendChild(document.createElement('br'));
+      }
+
+      return group;
+    }
+
+    // Create an SVG element
+    function createElement(type, clearExisting) {
+      if (clearExisting) {
+        if (currentSelectedElement) {
+          currentSelectedElement.classList.remove('active-element');
+          currentSelectedElement.removeEventListener('mousedown', startDrag);
+        }
+        while (svgCanvas.firstChild) {
+          svgCanvas.removeChild(svgCanvas.firstChild);
+        }
+        currentSelectedElement = null;
+      }
+
+      const newElement = document.createElementNS('http://www.w3.org/2000/svg', type);
+      let finalAttributes = {};
+
+      Object.assign(finalAttributes, defaultAttributes.common);
+      if (defaultAttributes[type]) {
+        Object.assign(finalAttributes, defaultAttributes[type]);
+      }
+
+      // Special handling for the text element
+      if (type === 'text') {
+        newElement.textContent = finalAttributes['text-content'];
+      }
+
+
+      for (const attr in finalAttributes) {
+        if (attr.startsWith('transform-') || attr === 'text-content') {
+          continue;
+        }
+        newElement.setAttribute(attr, finalAttributes[attr]);
+      }
+
+      newElement.setAttribute('id', `${type}-${Date.now()}`);
+      newElement.classList.add('draggable');
+
+      svgCanvas.appendChild(newElement);
+      selectElement(newElement);
+    }
+
+    // Select an element
+    function selectElement(element) {
+      if (currentSelectedElement === element) {
+        return;
+      }
+
+      if (currentSelectedElement) {
+        currentSelectedElement.classList.remove('active-element');
+        currentSelectedElement.removeEventListener('mousedown', startDrag);
+      }
+
+      currentSelectedElement = element;
+      currentSelectedElement.classList.add('active-element');
+      currentSelectedElement.addEventListener('mousedown', startDrag);
+
+      currentElementInfo.textContent = `Selected: ${element.tagName} (ID: ${element.id || 'N/A'})`;
+      deleteElementBtn.style.display = 'inline-block';
+
+      updateAttributeControlsVisibility(element.tagName.toLowerCase());
+      syncElementAttributesToUI(element);
+    }
+
+    // Update the visibility of the attribute control areas
+    function updateAttributeControlsVisibility(elementType) {
+      document.querySelectorAll('.attribute-controls').forEach(section => {
+        section.style.display = 'none';
+      });
+      document.getElementById('common-attrs').style.display = 'block';
+
+      const specificSectionId = `${elementType}-attrs`;
+      const specificSection = document.getElementById(specificSectionId);
+      if (specificSection) {
+        specificSection.style.display = 'block';
+      }
+    }
+
+    // Sync element attributes to the UI
+    function syncElementAttributesToUI(element) {
+      const allInputs = document.querySelectorAll('[data-attr]');
+
+      allInputs.forEach(input => {
+        const attrName = input.dataset.attr;
+        let value;
+
+        if (attrName === 'text-content') {
+          value = element.textContent;
+        } else if (attrName.startsWith('transform-')) {
+          const transform = element.getAttribute('transform') || '';
+          const matchTranslate = transform.match(/translate\(([^,]+),([^)]+)\)/);
+          const matchRotate = transform.match(/rotate\(([^)]+)\)/);
+
+          if (attrName === 'transform-translate-x' && matchTranslate) {
+            value = parseFloat(matchTranslate[1]);
+          } else if (attrName === 'transform-translate-y' && matchTranslate) {
+            value = parseFloat(matchTranslate[2]);
+          } else if (attrName === 'transform-rotate' && matchRotate) {
+            value = parseFloat(matchRotate[1]);
+          } else {
+            value = 0;
+          }
+        } else {
+          value = element.getAttribute(attrName);
+        }
+
+        if (value !== null) {
+          if (input.type === 'number') {
+            input.value = parseFloat(value);
+          } else {
+            input.value = value;
+          }
+        } else {
+          if (input.type === 'number') input.value = 0;
+          else if (input.type === 'color') input.value = '#000000';
+          else input.value = '';
+        }
+      });
+    }
+
+    // Update an element attribute
+    function updateElementAttribute(inputElement) {
+      if (!currentSelectedElement) return;
+
+      const attrName = inputElement.dataset.attr;
+      let value = inputElement.value;
+
+      if (inputElement.type === 'number') {
+        value = parseFloat(value);
+        if (isNaN(value)) return;
+      }
+
+      if (attrName === 'text-content') {
+        currentSelectedElement.textContent = value;
+      } else if (attrName.startsWith('transform-')) {
+        let currentTransform = currentSelectedElement.getAttribute('transform') || 'translate(0,0) rotate(0)';
+        let currentTranslateX = 0;
+        let currentTranslateY = 0;
+        let currentRotate = 0;
+
+        const matchTranslate = currentTransform.match(/translate\(([^,]+),([^)]+)\)/);
+        if (matchTranslate) {
+          currentTranslateX = parseFloat(matchTranslate[1]);
+          currentTranslateY = parseFloat(matchTranslate[2]);
+        }
+        const matchRotate = currentTransform.match(/rotate\(([^)]+)\)/);
+        if (matchRotate) {
+          currentRotate = parseFloat(matchRotate[1]);
+        }
+
+        if (attrName === 'transform-translate-x') {
+          currentTranslateX = value;
+        } else if (attrName === 'transform-translate-y') {
+          currentTranslateY = value;
+        } else if (attrName === 'transform-rotate') {
+          currentRotate = value;
+        }
+
+        currentSelectedElement.setAttribute('transform', `translate(${currentTranslateX},${currentTranslateY}) rotate(${currentRotate})`);
+      } else {
+        currentSelectedElement.setAttribute(attrName, value);
+      }
+    }
+
+    // Delete the selected element
+    function deleteSelectedElement() {
+      if (currentSelectedElement && confirm(`Are you sure you want to delete ${currentSelectedElement.tagName} (ID: ${currentSelectedElement.id || 'N/A'})?`)) {
+        svgCanvas.removeChild(currentSelectedElement);
+        currentSelectedElement = null;
+        currentElementInfo.textContent = 'No element selected';
+        deleteElementBtn.style.display = 'none';
+        document.querySelectorAll('.attribute-controls').forEach(section => section.style.display = 'none');
+        document.getElementById('common-attrs').style.display = 'block';
+      }
+    }
+
+    // Clear the canvas
+    function clearCanvas() {
+      if (confirm("Are you sure you want to clear all elements from the canvas?")) {
+        while (svgCanvas.firstChild) {
+          svgCanvas.removeChild(svgCanvas.firstChild);
+        }
+        currentSelectedElement = null;
+        currentElementInfo.textContent = 'No element selected';
+        deleteElementBtn.style.display = 'none';
+        document.querySelectorAll('.attribute-controls').forEach(section => section.style.display = 'none');
+        document.getElementById('common-attrs').style.display = 'block';
+      }
+    }
+
+    // Drag functionality
+    function startDrag(e) {
+      if (e.target !== currentSelectedElement) return;
+      e.preventDefault();
+
+      isDragging = true;
+
+      const svgPoint = svgCanvas.createSVGPoint();
+      svgPoint.x = e.clientX;
+      svgPoint.y = e.clientY;
+      const CTM = svgCanvas.getScreenCTM().inverse();
+      const transformedPoint = svgPoint.matrixTransform(CTM);
+
+      let transform = currentSelectedElement.getAttribute('transform') || 'translate(0,0) rotate(0)';
+      const matchTranslate = transform.match(/translate\(([^,]+),([^)]+)\)/);
+      let translateX = matchTranslate ? parseFloat(matchTranslate[1]) : 0;
+      let translateY = matchTranslate ? parseFloat(matchTranslate[2]) : 0;
+
+      dragOffsetX = transformedPoint.x - translateX;
+      dragOffsetY = transformedPoint.y - translateY;
+
+      svgCanvas.addEventListener('mousemove', dragElement);
+      svgCanvas.addEventListener('mouseup', endDrag);
+      svgCanvas.addEventListener('mouseleave', endDrag);
+    }
+
+    function dragElement(e) {
+      if (!isDragging || !currentSelectedElement) return;
+      e.preventDefault();
+
+      const svgPoint = svgCanvas.createSVGPoint();
+      svgPoint.x = e.clientX;
+      svgPoint.y = e.clientY;
+      const CTM = svgCanvas.getScreenCTM().inverse();
+      const transformedPoint = svgPoint.matrixTransform(CTM);
+
+      const newTranslateX = transformedPoint.x - dragOffsetX;
+      const newTranslateY = transformedPoint.y - dragOffsetY;
+
+      let transform = currentSelectedElement.getAttribute('transform') || 'translate(0,0) rotate(0)';
+      const matchRotate = transform.match(/rotate\(([^)]+)\)/);
+      let currentRotate = matchRotate ? parseFloat(matchRotate[1]) : 0;
+
+      currentSelectedElement.setAttribute('transform', `translate(${newTranslateX},${newTranslateY}) rotate(${currentRotate})`);
+
+      document.getElementById('transform-translate-x-attr').value = newTranslateX.toFixed(2);
+      document.getElementById('transform-translate-y-attr').value = newTranslateY.toFixed(2);
+    }
+
+    function endDrag() {
+      isDragging = false;
+      svgCanvas.removeEventListener('mousemove', dragElement);
+      svgCanvas.removeEventListener('mouseup', endDrag);
+      svgCanvas.removeEventListener('mouseleave', endDrag);
+    }
+
+    // Event listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      generateElementButtons();
+      generateAttributeControls();
+
+      // Event listeners for the attribute inputs
+      document.getElementById('attrs-container').addEventListener('input', function(e) {
+        const target = e.target;
+        if (target.matches('[data-attr]')) {
+          updateElementAttribute(target);
+        }
+      });
+      document.getElementById('attrs-container').addEventListener('change', function(e) {
+        const target = e.target;
+        if (target.matches('select[data-attr]')) {
+          updateElementAttribute(target);
+        }
+      });
+
+      // Canvas click event
+      svgCanvas.addEventListener('click', function(e) {
+        if (e.target && e.target.tagName !== 'svg') {
+          selectElement(e.target);
+        } else if (e.target.tagName === 'svg') {
+          if (currentSelectedElement) {
+            currentSelectedElement.classList.remove('active-element');
+            currentSelectedElement.removeEventListener('mousedown', startDrag);
+            currentSelectedElement = null;
+            currentElementInfo.textContent = 'No element selected';
+            deleteElementBtn.style.display = 'none';
+            document.querySelectorAll('.attribute-controls').forEach(section => section.style.display = 'none');
+            document.getElementById('common-attrs').style.display = 'block';
+          }
+        }
+      });
+
+      deleteElementBtn.addEventListener('click', deleteSelectedElement);  // Delete button event
+      viewSourceBtn.addEventListener('click', showSourceCode);  // View source button event
+      clearCanvasBtn.addEventListener('click', clearCanvas);  // Clear button event
+      closeModal.addEventListener('click', function() { sourceModal.style.display = 'none'; });  // Modal event
+      copySourceBtn.addEventListener('click', copySourceCode);  // Copy source button event
+
+      // Close the modal when clicking outside of it
+      window.addEventListener('click', function(e) {
+        if (e.target === sourceModal) {
+          sourceModal.style.display = 'none';
+        }
+      });
+
+      // Initial setup
+      setTimeout(() => {
+        const rectButton = document.getElementById('btn-rect');
+        if (rectButton) rectButton.click();
+      }, 0);
+    });
+  </script>
+</body>
+</html>

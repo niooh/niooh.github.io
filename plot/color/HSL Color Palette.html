@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HSL Color Palette</title>
+  <style>
+    :root {
+      --current-hue: 197;
+      --current-saturation: 77%;
+      --current-lightness: 46%;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; height: 100vh; padding: 0px; gap: 1%; }
+    .sliders-container, .preview-container { background-color: #ffffff; border-radius: 12px; padding: 0px; display: flex; height: 100%; }
+    .sliders-container { width: 55%; justify-content: space-around; align-items: center; }
+    .slider-group { display: flex; height: 90%; flex-direction: column; align-items: center; gap: 15px; }
+    input[type="range"].vertical { -webkit-appearance: slider-vertical; appearance: slider-vertical; width: 12px; flex-grow: 1; outline: none; cursor: pointer; }
+    input[type="range"].vertical::-webkit-slider-runnable-track { width: 10px; border-radius: 5px; border: 1px solid #d1d1d1; }
+    input[type="range"].vertical::-moz-range-track { width: 10px; border-radius: 5px; border: 1px solid #d1d1d1; }
+    input#hue-slider::-webkit-slider-runnable-track { background: linear-gradient(to top, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); }
+    input#hue-slider::-moz-range-track { background: linear-gradient(to top, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000); }
+    input#saturation-slider::-webkit-slider-runnable-track {
+      background: linear-gradient(to top, hsl(var(--current-hue), 0%, var(--current-lightness)), hsl(var(--current-hue), 100%, var(--current-lightness)));
+    }
+    input#saturation-slider::-moz-range-track {
+      background: linear-gradient(to top, hsl(var(--current-hue), 0%, var(--current-lightness)), hsl(var(--current-hue), 100%, var(--current-lightness)));
+    }
+
+    input#lightness-slider::-webkit-slider-runnable-track { background: linear-gradient(to top, hsl(var(--current-hue), var(--current-saturation), 0%), hsl(var(--current-hue), var(--current-saturation), 50%), hsl(var(--current-hue), var(--current-saturation), 100%)); }
+    input#lightness-slider::-moz-range-track { background: linear-gradient(to top, hsl(var(--current-hue), var(--current-saturation), 0%), hsl(var(--current-hue), var(--current-saturation), 50%), hsl(var(--current-hue), var(--current-saturation), 100%)); }
+    input[type="range"].vertical::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; height: 26px; width: 26px; border-radius: 50%; background: #fff; border: 2px solid #a0a0a0; box-shadow: 0 1px 5px rgba(0,0,0,0.2); margin-left: -8px; }
+    input[type="range"].vertical::-moz-range-thumb { height: 22px; width: 22px; border-radius: 50%; background: #fff; border: 2px solid #a0a0a0; box-shadow: 0 1px 5px rgba(0,0,0,0.2); }
+    .slider-label { font-weight: 600; font-size: 20px; color: #333; }
+    .value-display { font-size: 16px; font-weight: 500; color: #333; width: 60px; text-align: center; padding: 5px 0; background: #f7f7f7; border-radius: 6px; border: 1px solid #ddd; }
+    .preview-container { width: 45%; flex-direction: column; justify-content: center; align-items: center; gap: 30px; }
+    .color-box { width: 120px; height: 120px; border-radius: 16px; border: 1px solid #ddd; transition: background-color 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.1) inset; }
+    .color-info { width: 90%; max-width: 250px; display: flex; flex-direction: column; gap: 15px; }
+    .info-item .info-label { font-size: 14px; color: #555; font-weight: 500; margin-bottom: 8px; }
+    .input-group { display: flex; gap: 8px; }
+    .info-input { padding: 10px 10px; background: #fff; border: 1px solid #ccc; border-radius: 6px; font-family: 'Menlo', 'Monaco', monospace; text-align: center; font-size: 16px; flex-grow: 1; min-width: 0; }
+    .info-input:focus { outline: none; border-color: #1677ff; box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.2); }
+    .copy-btn { padding: 0 12px; background: #f5f5f5; border: 1px solid #ccc; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    .copy-btn:hover { background: #e9e9e9; }
+    .copy-btn:active { background: #ddd; }
+    .copy-notice { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 10px 20px; background: rgba(0, 0, 0, 0.75); color: white; border-radius: 6px; opacity: 0; transition: opacity 0.3s ease, bottom 0.3s ease; pointer-events: none; z-index: 100; }
+    .copy-notice.show { opacity: 1; bottom: 40px; }
+  </style>
+</head>
+<body>
+
+  <div class="sliders-container">
+    <div class="slider-group">
+      <span class="slider-label">Hue</span>
+      <input type="range" id="hue-slider" class="vertical" min="0" max="360" value="197">
+      <span class="value-display" id="hue-value">197°</span>
+    </div>
+    <div class="slider-group">
+      <span class="slider-label">Saturation</span>
+      <input type="range" id="saturation-slider" class="vertical" min="0" max="100" value="77">
+      <span class="value-display" id="saturation-value">77%</span>
+    </div>
+    <div class="slider-group">
+      <span class="slider-label">Lightness</span>
+      <input type="range" id="lightness-slider" class="vertical" min="0" max="100" value="46">
+      <span class="value-display" id="lightness-value">46%</span>
+    </div>
+  </div>
+
+  <div class="preview-container">
+    <div class="color-box" id="color-preview"></div>
+    <div class="color-info">
+      <div class="info-item">
+        <span class="info-label">HEX Value</span>
+        <div class="input-group">
+          <input type="text" class="info-input" id="hex-input" value="#1A90CE">
+          <button class="copy-btn" data-target="hex-input" title="Copy HEX value">📋</button>
+        </div>
+      </div>
+      <div class="info-item">
+        <span class="info-label">HSL Value</span>
+        <div class="input-group">
+          <input type="text" class="info-input" id="hsl-input" value="hsl(197,77%,46%)">
+          <button class="copy-btn" data-target="hsl-input" title="Copy HSL value">📋</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="copy-notice" id="copy-notice">Copied to clipboard</div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // Get DOM elements
+      const sliders = {
+        h: document.getElementById('hue-slider'),
+        s: document.getElementById('saturation-slider'),
+        l: document.getElementById('lightness-slider')
+      };
+      const values = {
+        h: document.getElementById('hue-value'),
+        s: document.getElementById('saturation-value'),
+        l: document.getElementById('lightness-value')
+      };
+      const inputs = {
+        hsl: document.getElementById('hsl-input'),
+        hex: document.getElementById('hex-input')
+      };
+      const colorPreview = document.getElementById('color-preview');
+      const copyNotice = document.getElementById('copy-notice');
+      const copyButtons = document.querySelectorAll('.copy-btn');
+      const root = document.documentElement;
+
+      let isUpdating = false;
+
+      // Core update function
+      const updateAllDisplays = (h, s, l) => {
+        h = Math.round(h); s = Math.round(s); l = Math.round(l);
+        const hslString = `hsl(${h},${s}%,${l}%)`;
+
+        sliders.h.value = h;
+        sliders.s.value = s;
+        sliders.l.value = l;
+        values.h.textContent = `${h}°`;
+        values.s.textContent = `${s}%`;
+        values.l.textContent = `${l}%`;
+        inputs.hsl.value = hslString;
+        inputs.hex.value = hslToHex(h, s, l);
+
+        colorPreview.style.backgroundColor = hslString;
+        root.style.setProperty('--current-hue', h);
+        root.style.setProperty('--current-saturation', `${s}%`);     
+        root.style.setProperty('--current-lightness', `${l}%`);
+      };
+
+      const updateFromSliders = () => {
+        if (isUpdating) return;
+        isUpdating = true;
+        updateAllDisplays(sliders.h.value, sliders.s.value, sliders.l.value);
+        isUpdating = false;
+      };
+
+      const updateFromHslInput = () => {
+        if (isUpdating) return;
+        isUpdating = true;
+        const match = inputs.hsl.value.match(/^hsl\(\s*(\d+)\s*,\s*(\d+)%?\s*,\s*(\d+)%?\s*\)$/i);
+        if (match) {
+          updateAllDisplays(
+            clamp(parseInt(match[1]), 0, 360),
+            clamp(parseInt(match[2]), 0, 100),
+            clamp(parseInt(match[3]), 0, 100)
+          );
+        }
+        isUpdating = false;
+      };
+
+      const updateFromHexInput = () => {
+        if (isUpdating) return;
+        isUpdating = true;
+        const hsl = hexToHsl(inputs.hex.value);
+        if (hsl) {
+          updateAllDisplays(hsl.h, hsl.s, hsl.l);
+        }
+        isUpdating = false;
+      };
+
+      // Color conversion and helper functions
+      const clamp = (num, min, max) => Math.min(max, Math.max(min, num || 0));
+
+      function hslToHex(h, s, l) {
+        s /= 100; l /= 100;
+        const a = s * Math.min(l, 1 - l);
+        const f = n => {
+          const k = (n + h / 30) % 12;
+          const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+          return Math.round(255 * color).toString(16).padStart(2, '0');
+        };
+        return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+      }
+
+      function hexToHsl(hex) {
+          if (!hex) return null;
+          
+          // Expand shorthand format (e.g. "03F") to full format (e.g. "0033FF")
+          const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+          hex = hex.replace(shorthandRegex, (m, r, g, b) => {
+              return r + r + g + g + b + b;
+          });
+
+          const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+          if (!result) return null;
+
+          let r = parseInt(result[1], 16) / 255;
+          let g = parseInt(result[2], 16) / 255;
+          let b = parseInt(result[3], 16) / 255;
+
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          let h = 0, s = 0, l = (max + min) / 2;
+
+          if (max !== min) {
+              const d = max - min;
+              s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+              switch (max) {
+                  case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                  case g: h = (b - r) / d + 2; break;
+                  case b: h = (r - g) / d + 4; break;
+              }
+              h /= 6;
+          }
+          return { h: h * 360, s: s * 100, l: l * 100 };
+      }
+
+      Object.values(sliders).forEach(slider => slider.addEventListener('input', updateFromSliders));
+
+      inputs.hsl.addEventListener('change', updateFromHslInput);
+      inputs.hex.addEventListener('change', updateFromHexInput);
+
+      copyButtons.forEach(button => {
+        button.addEventListener('click', () => {
+          const targetId = button.dataset.target;
+          const targetElement = document.getElementById(targetId);
+          if (targetElement) {
+            navigator.clipboard.writeText(targetElement.value).then(() => {
+              copyNotice.classList.add('show');
+              setTimeout(() => copyNotice.classList.remove('show'), 1500);
+            });
+          }
+        });
+      });
+
+      // Initialize
+      updateFromSliders();
+    });
+  </script>
+</body>
+</html>

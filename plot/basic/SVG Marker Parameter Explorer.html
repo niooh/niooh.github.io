@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SVG Marker Parameter Explorer</title>
+<style>
+  :root{
+    --bg-1:#eef2ff;
+    --bg-2:#f8fafc;
+    --surface:#ffffff;
+    --surface-alt:#f1f5f9;
+    --border:#e2e8f0;
+    --ink:#0f172a;
+    --ink-soft:#475569;
+    --muted:#64748b;
+    --accent:#2563eb;
+    --accent-dark:#1d4ed8;
+    --accent-soft:#dbeafe;
+    --marker:#dc2626;
+    --danger:#dc2626;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.05);
+    --shadow-md:0 12px 34px rgba(15,23,42,.09);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,Tahoma,Geneva,Verdana,sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:24px;
+    background:
+      radial-gradient(1100px 560px at 8% -12%, #e0e7ff 0%, transparent 62%),
+      radial-gradient(900px 520px at 108% 6%, #cffafe 0%, transparent 58%),
+      linear-gradient(165deg, var(--bg-1), var(--bg-2));
+  }
+
+  .container{
+    max-width:1440px;
+    margin:0 auto;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:20px;
+    box-shadow:var(--shadow-md);
+    overflow:hidden;
+  }
+
+  .header{
+    padding:38px 32px;
+    text-align:center;
+    color:#f8fafc;
+    background:linear-gradient(135deg,#1e293b 0%,#334155 52%,#1e3a8a 100%);
+  }
+
+  .header h1{
+    font-size:clamp(1.6rem,3vw,2.4rem);
+    font-weight:700;
+    letter-spacing:-.02em;
+    margin-bottom:10px;
+  }
+
+  .header p{
+    font-size:clamp(.95rem,1.4vw,1.1rem);
+    color:#cbd5e1;
+    font-weight:400;
+  }
+
+  .main-content{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:stretch;
+  }
+
+  .canvas-area{
+    flex:2 1 440px;
+    min-width:0;
+    padding:32px;
+    background:linear-gradient(180deg,#fbfdff,#f8fafc);
+    border-right:1px solid var(--border);
+  }
+
+  .control-panel{
+    flex:1 1 384px;
+    min-width:0;
+    padding:32px 26px;
+    background:var(--surface);
+    max-height:940px;
+    overflow-y:auto;
+  }
+
+  .control-panel::-webkit-scrollbar{width:10px}
+  .control-panel::-webkit-scrollbar-thumb{
+    background:#cbd5e1;
+    border-radius:99px;
+    border:3px solid #fff;
+  }
+
+  .section-title{
+    font-size:1.15rem;
+    font-weight:700;
+    letter-spacing:.01em;
+    color:var(--ink);
+    margin-bottom:20px;
+  }
+
+  .demo-svg{
+    width:100%;
+    height:480px;
+    display:block;
+    border:1px solid var(--border);
+    border-radius:14px;
+    background:#fff;
+    box-shadow:var(--shadow-sm);
+  }
+
+  .grid-overlay{stroke:#e6ecf5;stroke-width:.6;fill:none}
+
+  .path-demo{
+    stroke:var(--accent);
+    stroke-width:3;
+    fill:none;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+
+  .reference-point{
+    fill:var(--marker);
+    stroke:#fff;
+    stroke-width:2;
+  }
+
+  .axis-label{fill:var(--muted);font-size:12px;font-weight:600}
+
+  .info-panel{
+    margin-top:22px;
+    padding:18px 20px;
+    border:1px solid #bfdbfe;
+    border-radius:12px;
+    background:linear-gradient(135deg,#eff6ff,#f8fbff);
+  }
+
+  .info-panel h4{
+    color:var(--accent-dark);
+    font-size:.98rem;
+    font-weight:700;
+    margin-bottom:10px;
+  }
+
+  .info-panel p{
+    font-size:.86rem;
+    line-height:1.85;
+    color:var(--ink-soft);
+    white-space:pre-line;
+  }
+
+  .control-group{
+    margin-bottom:22px;
+    padding:20px;
+    background:var(--surface-alt);
+    border:1px solid var(--border);
+    border-left:4px solid var(--accent);
+    border-radius:12px;
+    transition:box-shadow .25s ease,border-color .25s ease;
+  }
+
+  .control-group:hover{
+    box-shadow:var(--shadow-sm);
+    border-left-color:var(--accent-dark);
+  }
+
+  .control-group h3{
+    font-size:1rem;
+    font-weight:700;
+    color:var(--ink);
+    margin-bottom:16px;
+  }
+
+  .control-item{margin-bottom:16px}
+  .control-item:last-child{margin-bottom:0}
+
+  .control-item label{
+    display:block;
+    margin-bottom:8px;
+    font-size:.82rem;
+    font-weight:600;
+    color:var(--ink-soft);
+    letter-spacing:.01em;
+  }
+
+  .control-item label.inline{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-weight:500;
+    cursor:pointer;
+  }
+
+  .value-display{
+    display:inline-block;
+    min-width:38px;
+    margin-left:8px;
+    padding:2px 9px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--accent-dark);
+    font-size:.76rem;
+    font-weight:700;
+    text-align:center;
+    font-variant-numeric:tabular-nums;
+  }
+
+  input[type="range"]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:6px;
+    border-radius:999px;
+    background:#dfe7f1;
+    outline:none;
+    cursor:pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:20px;
+    height:20px;
+    border-radius:50%;
+    background:var(--accent);
+    border:3px solid #fff;
+    box-shadow:0 1px 4px rgba(37,99,235,.45);
+    transition:transform .15s ease,box-shadow .15s ease;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover{
+    transform:scale(1.12);
+    box-shadow:0 2px 8px rgba(37,99,235,.55);
+  }
+
+  input[type="range"]::-moz-range-track{
+    height:6px;
+    border-radius:999px;
+    background:#dfe7f1;
+  }
+
+  input[type="range"]::-moz-range-thumb{
+    width:16px;
+    height:16px;
+    border-radius:50%;
+    background:var(--accent);
+    border:3px solid #fff;
+    box-shadow:0 1px 4px rgba(37,99,235,.45);
+  }
+
+  input[type="range"]:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+  }
+
+  select,input[type="text"]{
+    width:100%;
+    padding:10px 12px;
+    font-size:.84rem;
+    font-family:inherit;
+    color:var(--ink);
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:8px;
+    cursor:pointer;
+    transition:border-color .2s ease,box-shadow .2s ease;
+  }
+
+  select:focus,input[type="text"]:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(37,99,235,.14);
+  }
+
+  input[type="text"].invalid{
+    border-color:var(--danger);
+    box-shadow:0 0 0 3px rgba(220,38,38,.12);
+  }
+
+  input[type="checkbox"]{
+    width:16px;
+    height:16px;
+    accent-color:var(--accent);
+    cursor:pointer;
+  }
+
+  input[type="color"]{
+    width:100%;
+    height:38px;
+    padding:3px;
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:8px;
+    cursor:pointer;
+  }
+
+  input[type="color"]::-webkit-color-swatch-wrapper{padding:0}
+
+  input[type="color"]::-webkit-color-swatch{
+    border:none;
+    border-radius:5px;
+  }
+
+  .control-item small{
+    display:block;
+    margin-top:6px;
+    font-size:.74rem;
+    line-height:1.5;
+    color:var(--muted);
+  }
+
+  .color-row{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+
+  .preset-buttons{
+    display:flex;
+    flex-wrap:wrap;
+    gap:9px;
+  }
+
+  .preset-btn{
+    flex:1 1 calc(50% - 9px);
+    padding:9px 14px;
+    font-size:.79rem;
+    font-weight:600;
+    font-family:inherit;
+    color:var(--accent-dark);
+    background:#fff;
+    border:1px solid #bfdbfe;
+    border-radius:8px;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+
+  .preset-btn:hover{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+    transform:translateY(-1px);
+    box-shadow:0 4px 10px rgba(37,99,235,.28);
+  }
+
+  .preset-btn:active{transform:translateY(0)}
+
+  textarea{
+    width:100%;
+    height:170px;
+    padding:14px;
+    font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;
+    font-size:.74rem;
+    line-height:1.65;
+    color:#e2e8f0;
+    background:#0f172a;
+    border:1px solid #1e293b;
+    border-radius:10px;
+    resize:vertical;
+    tab-size:2;
+  }
+
+  textarea:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(37,99,235,.18);
+  }
+
+  @media (max-width:860px){
+    body{padding:12px}
+    .canvas-area{
+      border-right:none;
+      border-bottom:1px solid var(--border);
+      padding:22px;
+    }
+    .control-panel{padding:22px;max-height:none}
+    .demo-svg{height:360px}
+    .header{padding:28px 20px}
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="header">
+    <h1>SVG Marker Parameter Explorer</h1>
+    <p>Interactive playground for understanding every marker attribute</p>
+  </header>
+
+  <div class="main-content">
+    <section class="canvas-area">
+      <h2 class="section-title">Live Visualization</h2>
+
+      <svg class="demo-svg" id="demoSvg" viewBox="0 0 640 420" role="img" aria-label="Marker preview">
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" class="grid-overlay"/>
+          </pattern>
+
+          <marker id="arrowMarker"
+                  markerWidth="10"
+                  markerHeight="10"
+                  refX="9"
+                  refY="3"
+                  orient="auto"
+                  markerUnits="strokeWidth"
+                  viewBox="0 0 10 10">
+            <path d="M0,0 L0,6 L9,3 z" fill="#dc2626"/>
+          </marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="url(#grid)"/>
+
+        <path id="demoPath"
+              d="M 70,150 Q 240,60 380,150 T 580,190"
+              class="path-demo"
+              marker-end="url(#arrowMarker)"/>
+
+        <circle id="refPoint" cx="0" cy="0" r="5" class="reference-point" style="display:none"/>
+
+        <text x="54" y="184" class="axis-label">Start</text>
+        <text x="336" y="112" class="axis-label">Control</text>
+        <text x="468" y="234" class="axis-label">End (marker)</text>
+      </svg>
+
+      <div class="info-panel">
+        <h4>Current Configuration</h4>
+        <p id="configDescription"></p>
+      </div>
+    </section>
+
+    <aside class="control-panel">
+      <h2 class="section-title">Parameter Controls</h2>
+
+      <div class="control-group">
+        <h3>Marker Size</h3>
+        <div class="control-item">
+          <label for="markerWidth">markerWidth <span class="value-display" id="markerWidthValue">10</span></label>
+          <input type="range" id="markerWidth" min="1" max="50" value="10">
+          <small>Width of the marker viewport.</small>
+        </div>
+        <div class="control-item">
+          <label for="markerHeight">markerHeight <span class="value-display" id="markerHeightValue">10</span></label>
+          <input type="range" id="markerHeight" min="1" max="50" value="10">
+          <small>Height of the marker viewport.</small>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Reference Point</h3>
+        <div class="control-item">
+          <label for="refX">refX <span class="value-display" id="refXValue">9</span></label>
+          <input type="range" id="refX" min="0" max="20" step="0.5" value="9">
+          <small>Horizontal anchor inside the marker viewport.</small>
+        </div>
+        <div class="control-item">
+          <label for="refY">refY <span class="value-display" id="refYValue">3</span></label>
+          <input type="range" id="refY" min="0" max="20" step="0.5" value="3">
+          <small>Vertical anchor inside the marker viewport.</small>
+        </div>
+        <div class="control-item">
+          <label class="inline" for="showRefPoint">
+            <input type="checkbox" id="showRefPoint"> Show reference point
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Orientation</h3>
+        <div class="control-item">
+          <label for="orient">orient</label>
+          <select id="orient">
+            <option value="auto">auto (follow path direction)</option>
+            <option value="auto-start-reverse">auto-start-reverse</option>
+            <option value="0">0°</option>
+            <option value="45">45°</option>
+            <option value="90">90°</option>
+            <option value="135">135°</option>
+            <option value="180">180°</option>
+            <option value="225">225°</option>
+            <option value="270">270°</option>
+            <option value="315">315°</option>
+            <option value="custom">custom (driven by the slider)</option>
+          </select>
+        </div>
+        <div class="control-item">
+          <label for="customAngle">Custom angle <span class="value-display" id="customAngleValue">0</span>°</label>
+          <input type="range" id="customAngle" min="0" max="359" value="0">
+          <small>Moving this slider switches orient to the custom angle automatically.</small>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Unit System</h3>
+        <div class="control-item">
+          <label for="markerUnits">markerUnits</label>
+          <select id="markerUnits">
+            <option value="strokeWidth">strokeWidth (relative to stroke)</option>
+            <option value="userSpaceOnUse">userSpaceOnUse (absolute units)</option>
+          </select>
+          <small>How marker dimensions are interpreted.</small>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>ViewBox</h3>
+        <div class="control-item">
+          <label for="viewBox">viewBox</label>
+          <input type="text" id="viewBox" value="0 0 10 10" placeholder="minX minY width height">
+          <small>Coordinate system of the marker contents. Invalid input is rejected.</small>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Path &amp; Placement</h3>
+        <div class="control-item">
+          <label for="strokeWidth">Stroke width <span class="value-display" id="strokeWidthValue">3</span></label>
+          <input type="range" id="strokeWidth" min="1" max="12" value="3">
+        </div>
+        <div class="control-item">
+          <label for="markerPosition">Marker position</label>
+          <select id="markerPosition">
+            <option value="end">marker-end (endpoint)</option>
+            <option value="start">marker-start (start point)</option>
+            <option value="mid">marker-mid (vertices)</option>
+            <option value="all">All positions</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Colors</h3>
+        <div class="control-item">
+          <div class="color-row">
+            <div>
+              <label for="pathColor">Path stroke</label>
+              <input type="color" id="pathColor" value="#2563eb">
+            </div>
+            <div>
+              <label for="markerColor">Marker fill</label>
+              <input type="color" id="markerColor" value="#dc2626">
+            </div>
+          </div>
+          <small>Pick contrasting colors so the marker stays legible at any size.</small>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Preset Shapes</h3>
+        <div class="preset-buttons">
+          <button type="button" class="preset-btn" data-preset="arrow">Classic Arrow</button>
+          <button type="button" class="preset-btn" data-preset="dot">Dot</button>
+          <button type="button" class="preset-btn" data-preset="diamond">Diamond</button>
+          <button type="button" class="preset-btn" data-preset="cross">Cross</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <h3>Generated Code</h3>
+        <textarea id="generatedCode" readonly spellcheck="false"></textarea>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  const controls = {
+    markerWidth: $('markerWidth'),
+    markerHeight: $('markerHeight'),
+    refX: $('refX'),
+    refY: $('refY'),
+    orient: $('orient'),
+    customAngle: $('customAngle'),
+    markerUnits: $('markerUnits'),
+    viewBox: $('viewBox'),
+    strokeWidth: $('strokeWidth'),
+    markerPosition: $('markerPosition'),
+    showRefPoint: $('showRefPoint'),
+    pathColor: $('pathColor'),
+    markerColor: $('markerColor')
+  };
+
+  const displays = {
+    markerWidthValue: $('markerWidthValue'),
+    markerHeightValue: $('markerHeightValue'),
+    refXValue: $('refXValue'),
+    refYValue: $('refYValue'),
+    customAngleValue: $('customAngleValue'),
+    strokeWidthValue: $('strokeWidthValue'),
+    configDescription: $('configDescription'),
+    generatedCode: $('generatedCode'),
+    refPoint: $('refPoint')
+  };
+
+  const marker = $('arrowMarker');
+  const markerShape = marker.querySelector('path');
+  const demoPath = $('demoPath');
+
+  const PRESETS = {
+    arrow: {
+      width: 10, height: 10, refX: 9, refY: 3,
+      viewBox: '0 0 10 10',
+      d: 'M0,0 L0,6 L9,3 z',
+      stroked: false
+    },
+    dot: {
+      width: 8, height: 8, refX: 4, refY: 4,
+      viewBox: '0 0 8 8',
+      d: 'M4,4 m-3,0 a3,3 0 1,1 6,0 a3,3 0 1,1 -6,0',
+      stroked: false
+    },
+    diamond: {
+      width: 10, height: 10, refX: 5, refY: 5,
+      viewBox: '0 0 10 10',
+      d: 'M5,1 L9,5 L5,9 L1,5 Z',
+      stroked: false
+    },
+    cross: {
+      width: 10, height: 10, refX: 5, refY: 5,
+      viewBox: '0 0 10 10',
+      d: 'M2,5 L8,5 M5,2 L5,8',
+      stroked: true
+    }
+  };
+
+  let shapeStroked = false;
+  let lastValidViewBox = '0 0 10 10';
+
+  function resolveOrient() {
+    const selected = controls.orient.value;
+    if (selected === 'custom') {
+      return String(parseInt(controls.customAngle.value, 10) || 0);
+    }
+    return selected;
+  }
+
+  function sanitizeViewBox(raw) {
+    const parts = raw.trim().split(/[\s,]+/).filter(Boolean).map(Number);
+    const valid = parts.length === 4 &&
+      parts.every(function (n) { return Number.isFinite(n); }) &&
+      parts[2] > 0 && parts[3] > 0;
+    return valid ? parts.join(' ') : null;
+  }
+
+  function describeOrient(value) {
+    if (value === 'auto') return 'auto (follows the path tangent)';
+    if (value === 'auto-start-reverse') return 'auto-start-reverse (reversed at the start point)';
+    return value + '° (fixed rotation)';
+  }
+
+  function describePosition(position) {
+    const map = {
+      start: 'start point',
+      mid: 'path vertices',
+      end: 'end point',
+      all: 'start, mid and end points'
+    };
+    return map[position] || position;
+  }
+
+  function paintShape(color) {
+    if (shapeStroked) {
+      markerShape.setAttribute('fill', 'none');
+      markerShape.setAttribute('stroke', color);
+      markerShape.setAttribute('stroke-width', '1.6');
+      markerShape.setAttribute('stroke-linecap', 'round');
+    } else {
+      markerShape.setAttribute('fill', color);
+      markerShape.removeAttribute('stroke');
+      markerShape.removeAttribute('stroke-width');
+      markerShape.removeAttribute('stroke-linecap');
+    }
+  }
+
+  function updateMarker() {
+    const orientValue = resolveOrient();
+
+    const cleanViewBox = sanitizeViewBox(controls.viewBox.value);
+    if (cleanViewBox) {
+      lastValidViewBox = cleanViewBox;
+      controls.viewBox.classList.remove('invalid');
+    } else {
+      controls.viewBox.classList.add('invalid');
+    }
+
+    const params = {
+      markerWidth: controls.markerWidth.value,
+      markerHeight: controls.markerHeight.value,
+      refX: controls.refX.value,
+      refY: controls.refY.value,
+      orient: orientValue,
+      markerUnits: controls.markerUnits.value,
+      viewBox: lastValidViewBox,
+      strokeWidth: controls.strokeWidth.value,
+      position: controls.markerPosition.value,
+      pathColor: controls.pathColor.value,
+      markerColor: controls.markerColor.value
+    };
+
+    displays.markerWidthValue.textContent = params.markerWidth;
+    displays.markerHeightValue.textContent = params.markerHeight;
+    displays.refXValue.textContent = params.refX;
+    displays.refYValue.textContent = params.refY;
+    displays.customAngleValue.textContent = controls.customAngle.value;
+    displays.strokeWidthValue.textContent = params.strokeWidth;
+
+    marker.setAttribute('markerWidth', params.markerWidth);
+    marker.setAttribute('markerHeight', params.markerHeight);
+    marker.setAttribute('refX', params.refX);
+    marker.setAttribute('refY', params.refY);
+    marker.setAttribute('orient', params.orient);
+    marker.setAttribute('markerUnits', params.markerUnits);
+    marker.setAttribute('viewBox', params.viewBox);
+
+    paintShape(params.markerColor);
+    demoPath.style.stroke = params.pathColor;
+    displays.refPoint.style.fill = params.markerColor;
+    demoPath.style.strokeWidth = params.strokeWidth;
+
+    demoPath.removeAttribute('marker-start');
+    demoPath.removeAttribute('marker-mid');
+    demoPath.removeAttribute('marker-end');
+
+    const ref = 'url(#arrowMarker)';
+    if (params.position === 'start' || params.position === 'all') {
+      demoPath.setAttribute('marker-start', ref);
+    }
+    if (params.position === 'mid' || params.position === 'all') {
+      demoPath.setAttribute('marker-mid', ref);
+    }
+    if (params.position === 'end' || params.position === 'all') {
+      demoPath.setAttribute('marker-end', ref);
+    }
+
+    if (controls.showRefPoint.checked) {
+      const total = demoPath.getTotalLength();
+      let ratio = 1;
+      if (params.position === 'start') ratio = 0;
+      else if (params.position === 'mid') ratio = 0.5;
+
+      const point = demoPath.getPointAtLength(total * ratio);
+      displays.refPoint.setAttribute('cx', point.x.toFixed(2));
+      displays.refPoint.setAttribute('cy', point.y.toFixed(2));
+      displays.refPoint.style.display = 'block';
+    } else {
+      displays.refPoint.style.display = 'none';
+    }
+
+    updateDescription(params);
+    generateCode(params);
+  }
+
+  function updateDescription(p) {
+    const lines = [
+      'Marker size: ' + p.markerWidth + ' x ' + p.markerHeight + ' viewport units',
+      'Reference point: (' + p.refX + ', ' + p.refY + '), the anchor between marker and path',
+      'Orientation: ' + describeOrient(p.orient),
+      'Unit system: ' + (p.markerUnits === 'strokeWidth'
+        ? 'scales with stroke width'
+        : 'absolute user-space units'),
+      'Applied to: ' + describePosition(p.position)
+    ];
+    displays.configDescription.textContent = lines.join('\n');
+  }
+
+  function generateCode(p) {
+    const shapeAttributes = shapeStroked
+      ? 'fill="none" stroke="' + p.markerColor + '" stroke-width="1.6" stroke-linecap="round"'
+      : 'fill="' + p.markerColor + '"';
+
+    const usage = [];
+    if (p.position === 'start' || p.position === 'all') usage.push('marker-start="url(#customMarker)"');
+    if (p.position === 'mid' || p.position === 'all') usage.push('marker-mid="url(#customMarker)"');
+    if (p.position === 'end' || p.position === 'all') usage.push('marker-end="url(#customMarker)"');
+
+    const code =
+      '<defs>\n' +
+      '  <marker id="customMarker"\n' +
+      '          markerWidth="' + p.markerWidth + '"\n' +
+      '          markerHeight="' + p.markerHeight + '"\n' +
+      '          refX="' + p.refX + '"\n' +
+      '          refY="' + p.refY + '"\n' +
+      '          orient="' + p.orient + '"\n' +
+      '          markerUnits="' + p.markerUnits + '"\n' +
+      '          viewBox="' + p.viewBox + '">\n' +
+      '    <path d="' + markerShape.getAttribute('d') + '" ' + shapeAttributes + '/>\n' +
+      '  </marker>\n' +
+      '</defs>\n\n' +
+      '<path d="' + demoPath.getAttribute('d') + '"\n' +
+      '      stroke="' + p.pathColor + '"\n' +
+      '      stroke-width="' + p.strokeWidth + '"\n' +
+      '      fill="none"\n' +
+      '      ' + usage.join('\n      ') + ' />';
+
+    displays.generatedCode.value = code;
+  }
+
+  function applyPreset(name) {
+    const preset = PRESETS[name];
+    if (!preset) return;
+
+    controls.markerWidth.value = preset.width;
+    controls.markerHeight.value = preset.height;
+    controls.refX.value = preset.refX;
+    controls.refY.value = preset.refY;
+    controls.viewBox.value = preset.viewBox;
+
+    markerShape.setAttribute('d', preset.d);
+    shapeStroked = preset.stroked;
+
+    updateMarker();
+  }
+
+  function syncAngleFromSelect() {
+    const value = controls.orient.value;
+    if (value !== 'auto' && value !== 'auto-start-reverse' && value !== 'custom') {
+      controls.customAngle.value = value;
+    }
+    controls.customAngle.disabled = (value === 'auto' || value === 'auto-start-reverse');
+  }
+
+  Object.keys(controls).forEach(function (key) {
+    const element = controls[key];
+    if (element.type === 'range') {
+      element.addEventListener('input', updateMarker);
+    } else {
+      element.addEventListener('change', updateMarker);
+    }
+  });
+
+  controls.orient.addEventListener('change', function () {
+    syncAngleFromSelect();
+    updateMarker();
+  });
+
+  controls.customAngle.addEventListener('input', function () {
+    if (controls.orient.value !== 'custom') {
+      controls.orient.value = 'custom';
+    }
+    updateMarker();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.preset-btn'), function (button) {
+    button.addEventListener('click', function () {
+      applyPreset(button.dataset.preset);
+    });
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    const map = { '1': 'arrow', '2': 'dot', '3': 'diamond', '4': 'cross' };
+    const name = map[event.key];
+    if (name) {
+      event.preventDefault();
+      applyPreset(name);
+    }
+  });
+
+  syncAngleFromSelect();
+  updateMarker();
+})();
+</script>
+</body>
+</html>

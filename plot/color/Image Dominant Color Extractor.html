@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Image Dominant Color Extractor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.0/color-thief.min.js"></script>
+  <style>
+    #img-upload{display:none}
+    #preview-img{width:75%}
+    .color-block{width:100px;height:40px;float:left;line-height:40px;text-align:center;margin:5px 0}
+  </style>
+</head>
+<body>
+  <div>
+    <button onclick="document.getElementById('img-upload').click()">Choose Image</button>
+  </div>
+  <input type="file" id="img-upload" accept="image/*">
+
+  <div id="color-box"></div>
+  <img id="preview-img" alt="Preview">
+
+  <script>
+    const colorThief = new ColorThief();
+    const upload = document.getElementById('img-upload');
+    const previewImg = document.getElementById('preview-img');
+    const colorBox = document.getElementById('color-box');
+
+    // Convert RGB to hexadecimal
+    function rgbToHex(rgb) {
+      const [r, g, b] = rgb;
+      // Convert each value to two-digit hex, padding with 0 if needed
+      const hex = (r << 16 | g << 8 | b).toString(16).padStart(6, '0');
+      return `#${hex}`;
+    }
+
+    // Listen for file upload
+    upload.onchange = function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      // Read the image
+      const reader = new FileReader();
+      reader.onload = function (res) {
+        const imgData = res.target.result;
+
+        // Create a hidden temporary image for color extraction
+        const tempImg = new Image();
+        tempImg.style.display = 'none'; // Hide the temporary image
+        tempImg.src = imgData;
+
+        tempImg.onload = function () {
+          const colors = colorThief.getPalette(tempImg, 3); // Get 3 dominant colors
+          colorBox.innerHTML = ''; // Clear previous colors
+
+          // Render color blocks first
+          colors.forEach(c => {
+            const hex = rgbToHex(c);
+            const block = document.createElement('div');
+            block.className = 'color-block';
+            block.style.backgroundColor = hex;
+            block.textContent = hex; // Display the hex value
+            colorBox.appendChild(block);
+          });
+
+          // After rendering the color blocks, load and show the preview image
+          previewImg.src = imgData;
+        };
+      };
+      reader.readAsDataURL(file);
+    };
+  </script>
+</body>
+</html>

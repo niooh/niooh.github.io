@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RGB Color Palette</title>
+<style>
+  :root {
+    --red: #ff3a3a;
+    --green: #3aff3a;
+    --blue: #3a3aff;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  body {
+    height: 100vh;
+    padding: 20px;
+  }
+
+  .main-container {
+    display: flex;
+    height: 100%;
+    width: 100%;
+    gap: 2%;
+  }
+
+  .sliders-container {
+    width: 55%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding: 0 2%;
+  }
+
+  .slider-group {
+    display: flex;
+    height: 96%;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+  }
+
+  input[type="range"].vertical {
+    -webkit-appearance: slider-vertical;
+    width: 14px;
+    height: 100%;
+    outline: none;
+  }
+
+  input[type="range"].vertical::-webkit-slider-runnable-track {
+    width: 14px;
+    border-radius: 7px;
+  }
+
+  input#red::-webkit-slider-runnable-track   { background: linear-gradient(to bottom, #ff0000, #ffffff); }
+  input#green::-webkit-slider-runnable-track { background: linear-gradient(to bottom, #00ff00, #ffffff); }
+  input#blue::-webkit-slider-runnable-track  { background: linear-gradient(to bottom, #0000ff, #ffffff); }
+
+  input#red::-webkit-slider-thumb   { background: var(--red); }
+  input#green::-webkit-slider-thumb { background: var(--green); }
+  input#blue::-webkit-slider-thumb  { background: var(--blue); }
+
+  .slider-label {
+    font-weight: 600;
+    font-size: 22px;
+  }
+
+  #red-label   { color: var(--red); }
+  #green-label { color: var(--green); }
+  #blue-label  { color: var(--blue); }
+
+  .value-display {
+    font-size: 16px;
+    color: #555;
+    width: 50px;
+    text-align: center;
+    padding: 4px 0;
+    background: white;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .preview-container {
+    width: 43%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    padding: 10px;
+  }
+
+  .color-box {
+    width: 100px;
+    height: 100px;
+    border-radius: 12px;
+  }
+
+  .color-info {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .info-label {
+    font-size: 14px;
+    color: #666;
+    text-align: center;
+  }
+
+  .input-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  .info-input {
+    padding: 12px 15px;
+    flex: 1;
+    min-width: 0;
+    background: white;
+    border: 1px solid #eee;
+    border-radius: 6px;
+    font-family: monospace;
+    text-align: center;
+    font-size: 16px;
+  }
+
+  .info-input:focus {
+    outline: none;
+    border-color: #ccc;
+  }
+
+  .copy-btn {
+    padding: 10px 13px;
+    background: #f5f5f5;
+    border: 1px solid #eee;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+
+  .copy-btn:hover {
+    background: #eee;
+    border-color: #ddd;
+  }
+
+  .copy-notice {
+    position: fixed;
+    bottom: 20px;
+    padding: 10px 20px;
+    background: #333;
+    color: white;
+    border-radius: 4px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 10;
+  }
+</style>
+</head>
+
+<body>
+<div class="main-container">
+  <div class="sliders-container">
+    <div class="slider-group">
+      <span class="slider-label" id="red-label">R</span>
+      <input type="range" id="red" class="vertical" min="0" max="255" value="128">
+      <span class="value-display" id="red-value">128</span>
+    </div>
+    <div class="slider-group">
+      <span class="slider-label" id="green-label">G</span>
+      <input type="range" id="green" class="vertical" min="0" max="255" value="128">
+      <span class="value-display" id="green-value">128</span>
+    </div>
+    <div class="slider-group">
+      <span class="slider-label" id="blue-label">B</span>
+      <input type="range" id="blue" class="vertical" min="0" max="255" value="128">
+      <span class="value-display" id="blue-value">128</span>
+    </div>
+  </div>
+
+  <div class="preview-container">
+    <div class="color-box" id="color-preview"></div>
+    <div class="color-info">
+      <div class="info-item">
+        <span class="info-label">RGB Value</span>
+        <div class="input-group">
+          <input type="text" class="info-input" id="rgb-input" value="rgb(128,128,128)">
+          <button class="copy-btn" data-target="rgb-input">📋</button>
+        </div>
+      </div>
+      <div class="info-item">
+        <span class="info-label">HEX Value</span>
+        <div class="input-group">
+          <input type="text" class="info-input" id="hex-input" value="#808080">
+          <button class="copy-btn" data-target="hex-input">📋</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="copy-notice" id="copy-notice">Copied to clipboard</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  const redSlider   = $('red'),
+        greenSlider = $('green'),
+        blueSlider  = $('blue');
+
+  const redValue     = $('red-value'),
+        greenValue   = $('green-value'),
+        blueValue    = $('blue-value');
+
+  const colorPreview = $('color-preview'),
+        rgbInput     = $('rgb-input'),
+        hexInput     = $('hex-input'),
+        copyNotice   = $('copy-notice');
+
+  const copyButtons = document.querySelectorAll('.copy-btn');
+
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+  const rgbToHex = (r, g, b) => {
+    const toHex = n => n.toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+  };
+
+  // Pushes an RGB triple to every widget. `source` names the field the user is
+  // editing so its text isn't reformatted mid-edit.
+  function applyColor(r, g, b, source) {
+    r = clamp(r, 0, 255);
+    g = clamp(g, 0, 255);
+    b = clamp(b, 0, 255);
+
+    redSlider.value = r;
+    greenSlider.value = g;
+    blueSlider.value = b;
+
+    redValue.textContent = r;
+    greenValue.textContent = g;
+    blueValue.textContent = b;
+
+    if (source !== 'rgb') rgbInput.value = `rgb(${r},${g},${b})`;
+    hexInput.value = rgbToHex(r, g, b);
+    colorPreview.style.backgroundColor = `rgb(${r},${g},${b})`;
+  }
+
+  function updateColorFromSliders() {
+    applyColor(+redSlider.value, +greenSlider.value, +blueSlider.value, 'sliders');
+  }
+
+  function updateColorFromRgbInput() {
+    const m = rgbInput.value.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+
+    if (!m) {
+      rgbInput.value = `rgb(${redSlider.value},${greenSlider.value},${blueSlider.value})`;
+      return;
+    }
+
+    applyColor(+m[1], +m[2], +m[3], 'rgb');
+  }
+
+  function updateColorFromHexInput() {
+    const short = hexInput.value.match(/^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i);
+    const long  = short ? null : hexInput.value.match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+
+    if (!short && !long) {
+      hexInput.value = rgbToHex(+redSlider.value, +greenSlider.value, +blueSlider.value);
+      return;
+    }
+
+    const parts = short
+      ? [short[1] + short[1], short[2] + short[2], short[3] + short[3]]
+      : [long[1], long[2], long[3]];
+
+    applyColor(...parts.map(h => parseInt(h, 16)), 'hex');
+  }
+
+  function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(() => {
+      copyNotice.style.opacity = '1';
+      setTimeout(() => { copyNotice.style.opacity = '0'; }, 2000);
+    });
+  }
+
+  [redSlider, greenSlider, blueSlider]
+    .forEach(el => el.addEventListener('input', updateColorFromSliders));
+
+  [[rgbInput, updateColorFromRgbInput], [hexInput, updateColorFromHexInput]]
+    .forEach(([el, handler]) => {
+      el.addEventListener('blur', handler);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+    });
+
+  copyButtons.forEach(btn => btn.addEventListener('click', () => {
+    const target = $(btn.dataset.target);
+    if (target) copyToClipboard(target.value);
+  }));
+
+  updateColorFromSliders();
+</script>
+</body>
+</html>
